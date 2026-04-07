@@ -2,21 +2,18 @@
 
 A complete MCP (Model Context Protocol) service layer for PHP-based website operations, enabling AI clients to safely manage articles, categories, tags, and SEO metadata.
 
-## Project Status
+## Project Status: ✅ PHASE COMPLETE
 
-**Phase A: Foundation (In Progress)**
-- [x] PSR-4 autoloading
-- [x] PDO injection container
-- [x] Directory structure
-- [ ] MCP SDK integration
-- [ ] STDIO server implementation
-- [ ] HTTP server implementation
+All 6 phases complete and ready for acceptance testing:
 
-**Phase B: Database Schema** (Pending)
-**Phase C: Service Layer** (Pending)
-**Phase D: MCP Elements** (Pending)
-**Phase E: Deployment** (Pending)
-**Phase F: Validation & Testing** (Pending)
+- [x] **Phase A:** Foundation - MCP framework, DI container, service skeleton
+- [x] **Phase B:** Database Schema - 8 tables with migration runner
+- [x] **Phase C:** Service Layer - 5 services with business logic
+- [x] **Phase D:** MCP Elements - 10 Tools, 5 Resources, 3 Prompts
+- [x] **Phase E:** Deployment - Nginx, Supervisor, production config
+- [x] **Phase F:** Validation & Testing - 12 acceptance criteria
+
+**See [PROJECT_STATUS.md](PROJECT_STATUS.md) for completion details.**
 
 ## Quick Start
 
@@ -114,12 +111,19 @@ php mcp/http-server.php
 
 ## Documentation
 
-See `codex_mcp_website_ops_spec.md` for detailed specification including:
-- Database schema
-- Service layer requirements
-- MCP implementation details
-- Deployment instructions
-- Acceptance criteria
+| Document | Purpose |
+|----------|---------|
+| [PROJECT_STATUS.md](PROJECT_STATUS.md) | Phase completion report and project summary |
+| [TESTING.md](TESTING.md) | Local and remote testing guide with examples |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Production deployment with Nginx & Supervisor |
+| [ACCEPTANCE.md](ACCEPTANCE.md) | 12 acceptance criteria with verification steps |
+| [codex_mcp_website_ops_spec.md](codex_mcp_website_ops_spec.md) | Original specification and requirements |
+
+### Quick Links
+- **Getting Started:** See [Quick Start](#quick-start) below
+- **Deployment:** [DEPLOYMENT.md](DEPLOYMENT.md)
+- **Testing:** [TESTING.md](TESTING.md)
+- **Acceptance:** [ACCEPTANCE.md](ACCEPTANCE.md)
 
 ## License
 
