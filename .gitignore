@@ -1,0 +1,13 @@
+.env
+.env.local
+.DS_Store
+vendor/
+node_modules/
+*.log
+.idea/
+.vscode/
+*.swp
+*.swo
+__pycache__/
+.pytest_cache/
+composer.lock
