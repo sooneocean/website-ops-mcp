@@ -1,0 +1,49 @@
+# Supervisor configuration for Website Operations MCP Server
+# Install this in /etc/supervisor/conf.d/website-ops-mcp.conf
+# Then run: supervisorctl reread && supervisorctl update
+
+[program:website-ops-mcp]
+# PHP process for HTTP MCP server
+command=/usr/bin/php /var/www/html/website-ops-mcp/mcp/http-server.php
+directory=/var/www/html/website-ops-mcp
+user=www-data
+group=www-data
+
+# Auto start and restart
+autostart=true
+autorestart=true
+startsecs=10
+stopwaitsecs=10
+
+# Logging
+stdout_logfile=/var/log/website-ops-mcp/http-server.log
+stdout_logfile_maxbytes=50MB
+stdout_logfile_backups=10
+stderr_logfile=/var/log/website-ops-mcp/http-server-error.log
+stderr_logfile_maxbytes=50MB
+stderr_logfile_backups=10
+
+# Process management
+numprocs=1
+priority=999
+redirect_stderr=false
+
+# Environment variables (must match .env)
+environment=
+    APP_ENV="production",
+    DB_DSN="mysql:host=127.0.0.1;dbname=website_ops;charset=utf8mb4",
+    DB_USER="web_app_user",
+    DB_PASS="secure_password_here",
+    MCP_API_KEY="secure_mcp_token_here",
+    MCP_HOST="127.0.0.1",
+    MCP_PORT="8080",
+    MCP_PATH_PREFIX="mcp"
+
+# Signal handling
+stopsignal=TERM
+stopasgroup=true
+killasgroup=true
+
+[group:website-ops]
+programs=website-ops-mcp
+priority=999
