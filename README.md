@@ -96,17 +96,49 @@ MySQL Database
 - No delete operations exposed
 - All operations are auditable
 
-## Testing
+## Acceptance Testing
+
+Run the 12-item acceptance criteria from [ACCEPTANCE.md](ACCEPTANCE.md):
 
 ```bash
-# Run tests
-php vendor/bin/phpunit tests/
+# Quick test (no database required)
+php bin/test-mcp.php
 
-# Test STDIO server (local development)
+# Full acceptance test suite (requires database)
+php database/migrate.php              # Create tables
+php bin/seed-test-data.php            # Populate test data
+php bin/test-acceptance-criteria.php  # Run all 12 criteria
+
+# Or run the shell script (bash required)
+bash bin/run-acceptance-tests.sh
+```
+
+## Local Server Testing
+
+### Start STDIO Server (Local Development)
+```bash
 php mcp/stdio-server.php
+```
+Reads JSON-RPC requests from STDIN, useful for testing client libraries.
 
-# Test HTTP server (production mode)
-php mcp/http-server.php
+### Start HTTP Server (HTTP Protocol)
+```bash
+php bin/start-http-server.php
+# Server listens on http://127.0.0.1:8080/mcp
+```
+
+### Test with curl
+```bash
+# Get API key
+TOKEN=$(grep MCP_API_KEY .env | cut -d'=' -f2)
+
+# List tools
+curl -H "Authorization: Bearer $TOKEN" \
+  http://127.0.0.1:8080/mcp/tools/list
+
+# Initialize MCP
+curl -H "Authorization: Bearer $TOKEN" \
+  http://127.0.0.1:8080/mcp/initialize
 ```
 
 ## Documentation
