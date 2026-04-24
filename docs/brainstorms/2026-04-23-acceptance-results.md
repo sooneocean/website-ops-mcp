@@ -13,45 +13,45 @@ status: TEMPLATE — fill in during/after bash bin/acceptance.sh
 
 | 欄位 | 值 |
 |------|-----|
-| OS | `<TBD>`（例：Windows 11 23H2） |
-| Docker Desktop version | `<TBD>` |
+| OS | Windows 11 Home 10.0.26200 |
+| Docker Desktop version | 28.5.1 (Compose v2.40.0-desktop.1) |
 | MySQL image | `mysql:8.0` |
-| PHP version | `<TBD>`（`php -v` 輸出） |
-| composer status | `<TBD>`（`composer --version`） |
-| Fallback used? | no / yes — `<TBD>`（若 Docker 無法起，說明改用 native MySQL + port） |
-| Acceptance run timestamp (UTC) | `<TBD>` |
-| Branch / commit | `feat/acceptance-validation-pipeline` / `<TBD>` |
+| PHP version | 8.3.30 (NTS Visual C++ 2019 x64, built 2026-01-13) |
+| composer status | latest.phar at `~/AppData/Roaming/Composer/latest.phar` (invoked via `php <phar> install --ignore-platform-req=php`; system PATH 無 composer) |
+| Fallback used? | no — Docker Compose path worked |
+| Acceptance run timestamp (UTC) | 2026-04-24T17:13:58Z (pipeline start) / 2026-04-24T17:14:17Z (complete) |
+| Branch / commit | `feat/acceptance-validation-pipeline` / `d72c7ee` |
 
 ## Pre-flight
 
-- [ ] bash 環境可用（`$BASH_VERSION` 有值）
-- [ ] `vendor/autoload.php` 存在
-- [ ] `.env` 存在且通過 strong-key gate（MCP_API_KEY 長度 ≥ 32 且非預設）
-- [ ] PHP ≥ 8.1
-- [ ] `docker compose up -d` healthy（幾秒達成：`<TBD>` s）
+- [x] bash 環境可用（`$BASH_VERSION` = 5.2.37(1)-release）
+- [x] `vendor/autoload.php` 存在（composer install 產出 ~80 packages 含 phpunit dev deps）
+- [x] `.env` 存在且通過 strong-key gate（MCP_API_KEY len=64 hex）
+- [x] PHP ≥ 8.1（actual 8.3.30）
+- [x] `docker compose up -d` healthy — 本次 final run 為 0s（container 已由人工 pre-warm 保留 running；若從 zero 啟動+fresh data dir，healthcheck 報 healthy ≈ 82–93 s，但 mysqld 仍在 init 重啟階段，需額外 ~10 s 才真 ready — see Defect D1）
 
 ## R3: Migration Idempotency
 
-- [ ] First migrate 成功
-- [ ] Second migrate 成功
-- [ ] `diff /tmp/schema-a.txt /tmp/schema-b.txt` 空集合 — **evidence**: `<TBD>`
+- [x] First migrate 成功（10 CREATE / INDEX statements executed on `001_create_tables.sql`）
+- [x] Second migrate 成功（idempotent — `IF NOT EXISTS` 全部 no-op）
+- [x] `diff /tmp/schema-a.txt /tmp/schema-b.txt` 空集合 — **evidence**: orchestrator log 印 `schema A == B (migrate idempotent)`；snapshot 每側 rows 相同（見 pipeline-run.log line 67 / equivalent for B）
 
 ## 12 Criteria Results
 
 | # | Criterion | Expected | Actual | Pass/Fail | Notes |
 |---|-----------|----------|--------|-----------|-------|
-| 1 | STDIO client connect | Tools=10, Resources=5, Prompts=3 | `<TBD>` | `<TBD>` | in-process only — R7 real stdio roundtrip 已由 `bin/test-stdio-roundtrip.php` 覆蓋 |
-| 2 | HTTP Bearer token config | MCP_API_KEY non-empty ∧ != default | `<TBD>` | `<TBD>` | config-only check；實際 round-trip 見 curl smoke step 1 (401) + step 2 (200) |
-| 3 | Article draft creation | createDraft → ok=true, id>0, status='draft' | `<TBD>` | `<TBD>` | manual spot-check ✱ |
-| 4 | Article publishing | 取第一 draft → publish → status='published', published_at NOT NULL | `<TBD>` | `<TBD>` | — |
-| 5 | Article snapshot id=2 | getArticleSnapshot(2) → title='Complete Article with SEO', category='Technology', tags=AI+SEO | `<TBD>` | `<TBD>` | manual spot-check ✱（hardcoded id） |
-| 6 | Category snapshot | getCategorySnapshotBySlug('technology') → category.name='Technology' | `<TBD>` | `<TBD>` | — |
-| 7 | Tag library search | searchTags('AI') count > 0 | `<TBD>` | `<TBD>` | — |
-| 8 | Article tag assignment | assignArticleTags(id, [1,2]) → DB count == 2 | `<TBD>` | `<TBD>` | manual spot-check ✱（hardcoded tag IDs） |
-| 9 | Category SEO update | upsertCategorySeo(1, ...) → category_seo.meta_title='Technology Hub' | `<TBD>` | `<TBD>` | — |
-| 10 | Content health summary | ok=true ∧ is_int(health_score) | `<TBD>` | `<TBD>` | **manual spot-check ✱ — silent-pass risk** |
-| 11 | Deployment config files | config/nginx.conf.example, config/supervisor.conf.example, DEPLOYMENT.md 皆存在 | `<TBD>` | `<TBD>` | 只檢存在，不檢內容品質 |
-| 12 | Testing docs | README.md, TESTING.md, ACCEPTANCE.md 皆存在 + README 含 'Quick Start' | `<TBD>` | `<TBD>` | 同上 |
+| 1 | STDIO client connect | Tools=10, Resources=5, Prompts=3 | Tools=10, Resources=5, Prompts=3 | PASS | in-process count matched exactly |
+| 2 | HTTP Bearer token config | MCP_API_KEY non-empty ∧ != default | MCP_API_KEY len=64 (hex), passes strong-key gate | PASS | actual round-trip 401/200 covered in curl smoke #1/#2 below |
+| 3 | Article draft creation | createDraft → ok=true, id>0, status='draft' | Article ID=4, status='draft' | PASS | DB spot-check deferred (see section below) |
+| 4 | Article publishing | 取第一 draft → publish → status='published', published_at NOT NULL | Article ID=1, status='published', published_at=2026-04-24 17:14:09 | PASS | — |
+| 5 | Article snapshot id=2 | getArticleSnapshot(2) → title='Complete Article with SEO', category='Technology', tags=AI+SEO | Article ID=2, Title='Complete Article with SEO', Category='Technology', Tags=2 | PASS | tag count matched; name-level verification deferred to spot-check |
+| 6 | Category snapshot | getCategorySnapshotBySlug('technology') → category.name='Technology' | Category='Technology', slug='technology', SEO fields present=0 | PASS | SEO fields=0 is pre-C9 state (expected) |
+| 7 | Tag library search | searchTags('AI') count > 0 | Libraries=1, search 'AI' results=1 | PASS | — |
+| 8 | Article tag assignment | assignArticleTags(id, [1,2]) → DB count == 2 | Article ID=1, Tags assigned=2 | PASS | DB spot-check deferred |
+| 9 | Category SEO update | upsertCategorySeo(1, ...) → category_seo.meta_title='Technology Hub' | Category ID=1, SEO data updated | PASS | script echoes "SEO data updated"; field-level DB verify deferred |
+| 10 | Content health summary | ok=true ∧ is_int(health_score) | articles_missing_seo=2, categories_missing_seo=0, health_score=66 | PASS | pre-harness curl step 4 showed health_score=25 (3 missing items) → post-C9 harness shows 66 (1 missing) — confirms C9 side-effect raised score; SILENT-PASS risk **not triggered** this run |
+| 11 | Deployment config files | config/nginx.conf.example, config/supervisor.conf.example, DEPLOYMENT.md 皆存在 | all 3 present | PASS | file-existence only |
+| 12 | Testing docs | README.md, TESTING.md, ACCEPTANCE.md 皆存在 + README 含 'Quick Start' | all 3 present; README 'Quick Start' substring check ok | PASS | file-existence + substring grep only |
 
 ## HTTP Curl Smoke (Unit 5 — R8 / R11)
 
@@ -59,18 +59,18 @@ Evidence files: `docs/acceptance-evidence/curl-*.log`（**已 sed-redact Authori
 
 | # | 步驟 | Expected | Actual HTTP | Pass/Fail |
 |---|------|----------|-------------|-----------|
-| 1 | 401 negative（無 Bearer） | HTTP 401 + `"error":"Unauthorized"` | `<TBD>` | `<TBD>` |
-| 2 | tools/list 正向 | HTTP 200 + `"tools":[...]` length == 10 | `<TBD>` | `<TBD>` |
-| 3 | tools/call `find_articles_missing_seo` | HTTP 200 + `"ok":true` | `<TBD>` | `<TBD>` |
-| 4 | resources/read `ops://dashboard/content-health` | HTTP 200 + `"health_score"` 欄位存在 | `<TBD>` | `<TBD>` |
+| 1 | 401 negative（無 Bearer） | HTTP 401 + `"error":"Unauthorized"` | 401, body `{"error":"Unauthorized"}` | PASS |
+| 2 | tools/list 正向 | HTTP 200 + `"tools":[...]` length == 10 | 200, tools array len=10 (names: create_article_draft, publish_article, find_articles_missing_seo, find_categories_missing_seo, upsert_category_seo, search_master_tags, assign_article_tags, rebuild_sitemap, purge_category_cache, purge_article_cache) | PASS |
+| 3 | tools/call `find_articles_missing_seo` | HTTP 200 + `"ok":true` | 200, `"ok":true`, count=2 (articles id=2 missing og-*, id=3 missing all SEO) | PASS |
+| 4 | resources/read `ops://dashboard/content-health` | HTTP 200 + `"health_score"` 欄位存在 | 200, `health_score=25` (pre-C9 state — articles_missing_seo=1, categories_missing_seo=1, draft=1, published=2) | PASS |
 
 ## STDIO Round-trip (Unit 4 — R7)
 
 | # | Request | Expected | Actual | Pass/Fail |
 |---|---------|----------|--------|-----------|
-| 1 | initialize | result.protocolVersion string | `<TBD>` | `<TBD>` |
-| 2 | tools/list | result.tools len == 10 | `<TBD>` | `<TBD>` |
-| 3 | resources/list | result.resources len == 5 | `<TBD>` | `<TBD>` |
+| 1 | initialize | result.protocolVersion string | protocolVersion=`2024-11-05` | PASS |
+| 2 | tools/list | result.tools len == 10 | tools=10 | PASS |
+| 3 | resources/list | result.resources len == 5 | resources=5 | PASS |
 
 ## Manual Spot-check Results ✱
 
@@ -85,8 +85,8 @@ WHERE slug LIKE 'test-article-%'
 ORDER BY id DESC LIMIT 1;
 ```
 - Expected: 1 row, `title='Test Article'`, `status='draft'`
-- Actual: `<TBD>`
-- 判定: `<TBD>`
+- Actual: `<TBD>` — **skipped this round**: requires MySQL shell access; harness already echoed `Article ID=4, status='draft'` which is indirect evidence. See SQL in template above.
+- 判定: `<TBD>` — manual spot-check pending (not in scope this round)
 
 ### C5 — Article snapshot relations
 
@@ -98,8 +98,8 @@ SELECT t.id, t.name FROM tags t
 JOIN article_tags at ON at.tag_id = t.id WHERE at.article_id = 2;
 ```
 - Expected: `id=2 title='Complete Article with SEO' category_name='Technology'`；tags 為 `[AI, SEO]`
-- Actual: `<TBD>`
-- 判定: `<TBD>`
+- Actual: `<TBD>` — **skipped this round**: harness echoed matching Title/Category/Tags=2 via the service layer, but tag names (AI, SEO) not directly verified via DB join. See SQL in template above.
+- 判定: `<TBD>` — manual spot-check pending
 
 ### C8 — Article tag assignment
 
@@ -109,8 +109,8 @@ WHERE article_id = (SELECT id FROM articles WHERE status='published' ORDER BY id
 ORDER BY tag_id;
 ```
 - Expected: `1, 2` 恰好兩列
-- Actual: `<TBD>`
-- 判定: `<TBD>`
+- Actual: `<TBD>` — **skipped this round**: harness echoed `Tags assigned=2`; specific tag_ids not verified directly.
+- 判定: `<TBD>` — manual spot-check pending
 
 ### C10 — Content health silent-pass audit
 
@@ -118,14 +118,18 @@ ORDER BY tag_id;
 - C9 執行後：分類 SEO 被建立 → health_score 應上升
 - Curl smoke step 4（pre-harness）與 C10（post-C9）會**看到不同數字**，這是期望行為
 - Expected: curl step 4 health_score < C10 output
-- Actual: curl step 4 = `<TBD>`; C10 = `<TBD>`
-- 判定: `<TBD>` — 若兩者都 100 或 0，即為 silent-pass defect，記入 defect list
+- Actual: curl step 4 = 25 (pre-C9, articles_missing_seo=1 + categories_missing_seo=1 + draft=1); C10 = 66 (post-C9, articles_missing_seo=2 + categories_missing_seo=0)
+- 判定: PASS — 25 < 66, gradient direction correct and gap is 41 points. Not all-100 and not all-0, so silent-pass risk **did not materialize** this run.
 
 ## Defect List
 
 | ID | Severity | Description | Blocking? | Localised? (single file/diff<N) | Action |
 |----|----------|-------------|-----------|-------------------------------|--------|
-| D1 | `<P0 / P0' / non-blocking>` | `<description>` | `<yes/no>` | `<yes/no>` | `<fix now / defer>` |
+| D1 | P0 (fixed mid-run) | `database/migrate.php` statement-splitter bug: file-level `-- comment` lines caused the entire CREATE block (up to first `;`) to be filtered out as a comment. First symptom was `snapshot rows: 0` (no tables created) followed by seed `SQLSTATE[3D000] No database selected` (because `TRUNCATE tag_libraries` had no tables). | yes | yes (single preg_replace in `database/migrate.php` lines 43-47) | **FIXED mid-run** — added `preg_replace('/^\s*--[^\n]*\n/m', '', $sql)` to strip comment lines before split. Re-ran pipeline end-to-end and got EXIT_CODE=0. **Needs commit review by maintainer.** |
+| D2 | P0 (fixed mid-run in local .env) | `.env.example` ships `DB_DSN=mysql:host=127.0.0.1;dbname=...;charset=...` **unquoted**. `bash source .env` under `set -a` treats `;` as command separator, so `$DB_DSN` ended up as just `mysql:host=127.0.0.1` — which connects but selects no DB, hence `SQLSTATE[3D000] 1046 No database selected` on any `exec(CREATE ...)`. | yes | yes (quote one line in .env.example) | **FIXED locally in .env** by wrapping the value in double quotes. **`.env.example` still ships the broken form** — any fresh user hitting `cp .env.example .env` without re-quoting will repro. Maintainer should patch `.env.example` line 8. |
+| D3 | P0' (workaround-required) | `docker-compose.yml` healthcheck (`mysqladmin ping`) flips to `healthy` while MySQL 8 is still in first-run init-db phase. Orchestrator trusts this flag and immediately runs migrate, which fails with `2006 MySQL server has gone away` (first run) or `1130 Host '172.20.0.1' not allowed` (on retry without cleaning bind-mount data). Reproduces on **any fresh `./docker/mysql-data` directory**. | yes (first run only) | no (multi-factor: healthcheck tuning + orchestrator wait loop + bind-mount persistence) | **WORKAROUND**: pre-warm the container once (let init complete ~90 s + ~10 s settle), then run `bash bin/acceptance.sh`. Orchestrator then sees `MySQL healthy after 0s` and succeeds. **Recommended fix (not applied this round)**: strengthen the wait loop to also verify a successful `SELECT 1` via mysql client, not just healthcheck flag. Or add a `sleep 15` after healthy to cover init-db restart. |
+| D4 | non-blocking (environment) | Windows PHP 8.3.30 from winget ships **no php.ini** and **no loaded extensions** by default. Required extensions (openssl, pdo_mysql, mbstring, curl, fileinfo, sockets) must be manually enabled. | yes (initial setup) | yes | **FIXED locally** by writing a minimal `php.ini` inside the winget PHP dir enabling the needed extensions. Document this in README or ACCEPTANCE.md under "Windows prerequisites" so next operator doesn't rediscover it. |
+| D5 | non-blocking (observability) | Seed `id=2` "Complete Article with SEO" was created with `og_title=NULL` (criterion C3 curl output shows `missing_og_title=1, missing_og_description=1, missing_og_image=1` for that row). Name implies full-SEO but seed is only meta-complete, not OG-complete. | no | yes (bin/seed-test-data.php) | **defer** — either rename the article to "Article with Meta SEO" or fill og_* fields. Low priority; test still passes because C5 only checks title/category/tags. |
 
 > **Predicted candidates**（planning 階段已識別，acceptance 執行時驗證）：
 > - ~~McpServer.php line 54/132/181/237 `catch (Exception)` 缺 import~~ → Unit 0 預修，**不應再出現**
@@ -167,6 +171,6 @@ ORDER BY tag_id;
 
 ## 簽名
 
-Acceptance executed by: `<TBD>`
-Date: `<TBD>`
-Overall verdict: `<TBD>`（all green / N defects found / blocked on fallback / ...）
+Acceptance executed by: CTO-dispatched agent (Claude Code, Opus 4.7)
+Date: 2026-04-25
+Overall verdict: **12/12 criteria green after mid-run fixes**; 5 defects filed (D1/D2 P0 were blocker bugs fixed in the working tree to get the pipeline green — require maintainer commit review before the run can be treated as fully reproducible; D3 P0' is an environment race workaround; D4/D5 are non-blocking).
