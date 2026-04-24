@@ -40,9 +40,14 @@ try {
 
         $sql = file_get_contents($file);
 
+        // Strip SQL line comments (-- ...) before splitting, so that leading
+        // file-level comments don't cause the first statement chunk to be
+        // filtered out as a whole-block comment.
+        $sqlNoComments = preg_replace('/^\s*--[^\n]*\n/m', '', $sql);
+
         // Split by semicolon for multiple statements
         $statements = array_filter(
-            array_map('trim', explode(';', $sql)),
+            array_map('trim', explode(';', $sqlNoComments)),
             fn($s) => !empty($s) && !str_starts_with($s, '--')
         );
 
