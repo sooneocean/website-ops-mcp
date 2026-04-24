@@ -1,0 +1,40 @@
+# docker-compose.yml — Acceptance validation MySQL 8 service
+#
+# Usage:
+#   1. cp .env.example .env (and edit MYSQL_ROOT_PASSWORD + MCP_API_KEY)
+#   2. docker compose up -d
+#   3. Wait for healthy: docker compose ps
+#   4. bin/acceptance.sh drives the full pipeline
+#
+# Port conflict fallback:
+#   If 3306 is occupied on host, change "3306:3306" to "33066:3306"
+#   and update .env DB_DSN to include port=33066
+#
+# Security:
+#   MYSQL_ROOT_PASSWORD is read from .env via ${VAR} interpolation.
+#   Never hardcode credentials in this file — it is committed to git.
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: website-ops-mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: website_ops
+      # Intentionally no MYSQL_USER/MYSQL_PASSWORD:
+      # acceptance uses root to match .env DB_USER=root and to retain
+      # DROP privilege required by bin/seed-test-data.php TRUNCATE calls.
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
+    volumes:
+      - ./docker/mysql-data:/var/lib/mysql
