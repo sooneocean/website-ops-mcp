@@ -2,6 +2,7 @@
 
 namespace App\Mcp;
 
+use Exception;
 use RuntimeException;
 
 /**
