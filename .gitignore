@@ -11,3 +11,14 @@ node_modules/
 __pycache__/
 .pytest_cache/
 composer.lock
+
+# Docker MySQL data volume (acceptance pipeline)
+docker/mysql-data/
+
+# AI tool local memory (not for this repo's history)
+.ai-memory/
+
+# Acceptance evidence — may contain Bearer tokens even after sed redaction
+docs/acceptance-evidence/*.log
+docs/acceptance-evidence/*.txt
+!docs/acceptance-evidence/.gitkeep

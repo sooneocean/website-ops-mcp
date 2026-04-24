@@ -1,4 +1,16 @@
 #!/bin/bash
+#
+# DEPRECATED (2026-04-23) — use bin/acceptance.sh instead.
+#
+# This script only partially covers 4/12 criteria (the file-existence /
+# README-grep ones). Criteria 3-9 which require the database are printed as
+# a manual instruction block rather than actually executed. It diverges from
+# bin/test-acceptance-criteria.php on criterion 10 (README grep vs DB query).
+#
+# Keep this file for historical reference; do NOT treat it as canonical.
+# The canonical acceptance pipeline is:
+#   bash bin/acceptance.sh
+# which drives composer/docker/migrate/seed/smoke/criteria/curl end-to-end.
 
 # Acceptance Testing Workflow for Website Operations MCP Server
 # This script runs through all 12 acceptance criteria

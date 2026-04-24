@@ -4,7 +4,25 @@
  * Seed Test Data for Acceptance Testing
  * Usage: php bin/seed-test-data.php
  *
- * Populates database with sample data for 12-item acceptance testing
+ * Populates database with sample data for 12-item acceptance testing.
+ *
+ * SEED CONTRACT (frozen 2026-04-23):
+ *   tag_libraries : 1 row   (id=1, code='general')
+ *   tags          : 3 rows  (id=1 AI, id=2 SEO, id=3 Marketing; all library_id=1)
+ *   categories    : 1 row   (id=1, slug='technology')
+ *   category_seo  : 0 rows  (populated by acceptance criterion 9)
+ *   articles      : 3 rows  (id=1 draft, id=2 published w/ SEO, id=3 published no SEO)
+ *   article_tags  : 2 rows  (article 2 ↔ tags 1 & 2)
+ *
+ * This contract is LOAD-BEARING for bin/test-acceptance-criteria.php:
+ *   - criterion 5 reads article_id=2
+ *   - criterion 8 assigns tag IDs [1, 2]
+ *   - criterion 9 upserts category_id=1
+ *   - criterion 7 searches 'AI' (matches tag #1 via slug/name)
+ *
+ * Changing row counts / IDs here REQUIRES updating the criteria harness
+ * in lockstep. See docs/plans/2026-04-23-001-feat-acceptance-validation-pipeline-plan.md
+ * Unit 3 ("Seed Contract 凍結") for rationale.
  */
 
 error_reporting(E_ALL);

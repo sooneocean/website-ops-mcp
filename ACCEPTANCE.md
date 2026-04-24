@@ -612,3 +612,56 @@ grep -q "Acceptance" TESTING.md && echo "✓ TESTING covers acceptance"
 - Implement job queue for long-running batch operations
 - Add metrics and monitoring dashboards
 
+## Known Environment Quirks
+
+Issues observed during the 2026-04-25 acceptance run that require
+user-side handling. See `docs/brainstorms/2026-04-23-acceptance-results.md`
+Defect List (D3, D4) for detailed context.
+
+### MySQL 8 first-run init vs healthcheck race (D3)
+
+`docker-compose.yml` declares `mysqladmin ping` as the healthcheck. MySQL
+8's `mysql:8.0` image flips the ping response to healthy while its first-
+run init-db routine is still running in the background. Against a fresh
+`./docker/mysql-data/` volume, `bin/acceptance.sh` can race this window
+and fail the first migrate with `2006 MySQL server has gone away`.
+
+**Workaround (run once after `docker compose down -v` or first setup):**
+
+```bash
+docker compose up -d
+# Wait ~90-120 s for init-db to finish. You can tail logs:
+docker compose logs -f mysql   # wait for "ready for connections" TWICE
+# Then Ctrl-C, and run the pipeline:
+bash bin/acceptance.sh
+```
+
+Subsequent runs against the same data volume do not hit the race.
+
+A proper fix (harden the orchestrator wait loop with a `SELECT 1` probe
+after the healthcheck flips green) is tracked for a follow-up.
+
+### Windows PHP 8.3 installed via winget — empty php.ini (D4)
+
+`winget install PHP.PHP.8.3` installs PHP without a default `php.ini` and
+with no extensions loaded. `composer install` and the acceptance pipeline
+need several (openssl, pdo_mysql, mbstring, curl, fileinfo, sockets).
+
+**Setup:**
+
+```bash
+php --ini   # find the configured INI path; create the file if missing
+# Add these extension lines (remove leading ; if present):
+#   extension=openssl
+#   extension=pdo_mysql
+#   extension=mbstring
+#   extension=curl
+#   extension=fileinfo
+#   extension=sockets
+# And set a reasonable extension_dir if it isn't implied by the binary
+# layout (winget default: C:\Program Files\PHP\ext).
+```
+
+Verify with `php -m` (should list the modules above). This is
+Windows-winget-specific; the bundled XAMPP / Laragon / Scoop PHP
+distributions usually ship a working `php.ini`.

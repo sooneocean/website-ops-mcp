@@ -49,6 +49,8 @@ echo "=========================================\n";
 // CRITERION 1: STDIO Client Connection
 // ===============================================
 test_criterion(1, 'STDIO client can connect and list resources', function() use ($container) {
+    echo "  Expected: Tools=10, Resources=5, Prompts=3 (in-process count check)\n";
+
     $mcpServer = new \App\Mcp\McpServer(
         new \App\Mcp\WebsiteOpsTools(
             $container->get('article_service'),
@@ -95,6 +97,10 @@ test_criterion(1, 'STDIO client can connect and list resources', function() use 
 // CRITERION 2: HTTP Bearer Token Auth
 // ===============================================
 test_criterion(2, 'Remote HTTP client validates Bearer Token', function() use ($container) {
+    echo "  Expected: MCP_API_KEY non-empty AND != 'replace-with-strong-secret'\n";
+    echo "  Note: This is a config-value check only, not an HTTP round-trip.\n";
+    echo "        Real Bearer auth verification is in bin/acceptance-curl-smoke.sh (step 1 negative + step 2 positive).\n";
+
     $config = $container->getConfig();
     $apiKey = $config['mcp']['api_key'];
 
@@ -111,6 +117,8 @@ test_criterion(2, 'Remote HTTP client validates Bearer Token', function() use ($
 // CRITERION 3: Article Draft Creation
 // ===============================================
 test_criterion(3, 'Article draft creation', function() use ($container) {
+    echo "  Expected: createDraft('Test Article', 'test-article-<ts>', ...) returns ok=true, article_id>0, DB row status='draft'\n";
+
     $articleService = $container->get('article_service');
 
     $result = $articleService->createDraft(
@@ -147,6 +155,8 @@ test_criterion(3, 'Article draft creation', function() use ($container) {
 // CRITERION 4: Article Publishing
 // ===============================================
 test_criterion(4, 'Article publishing', function() use ($container) {
+    echo "  Expected: first draft article → publishArticle() returns ok=true; DB row updates to status='published' and published_at NOT NULL\n";
+
     $articleService = $container->get('article_service');
     $pdo = $container->get('pdo');
 
@@ -192,6 +202,9 @@ test_criterion(4, 'Article publishing', function() use ($container) {
 // CRITERION 5: Article Snapshot with Relations
 // ===============================================
 test_criterion(5, 'Article snapshot with relations', function() use ($container) {
+    echo "  Expected: getArticleSnapshot(2) → ok=true, result.article.title='Complete Article with SEO', category_name='Technology', tags includes AI+SEO\n";
+    echo "  Note: hardcoded article_id=2 — depends on seed contract.\n";
+
     $articleService = $container->get('article_service');
 
     // Get a published article with tags
@@ -224,6 +237,8 @@ test_criterion(5, 'Article snapshot with relations', function() use ($container)
 // CRITERION 6: Category Snapshot with SEO
 // ===============================================
 test_criterion(6, 'Category snapshot with SEO data', function() use ($container) {
+    echo "  Expected: getCategorySnapshotBySlug('technology') → ok=true, result.category.name='Technology'\n";
+
     $categoryService = $container->get('category_service');
 
     // Try to get category by slug
@@ -258,6 +273,8 @@ test_criterion(6, 'Category snapshot with SEO data', function() use ($container)
 // CRITERION 7: Tag Library Query
 // ===============================================
 test_criterion(7, 'Tag library search', function() use ($container) {
+    echo "  Expected: listLibraries ok=true count>=1; searchTags('AI') matches at least 1 (seed tag #1 slug='ai', name='Artificial Intelligence')\n";
+
     $tagService = $container->get('tag_library_service');
 
     // Test library listing
@@ -283,6 +300,9 @@ test_criterion(7, 'Tag library search', function() use ($container) {
 // CRITERION 8: Article Tag Assignment
 // ===============================================
 test_criterion(8, 'Article tag assignment', function() use ($container) {
+    echo "  Expected: first published article → assignArticleTags(id, [1,2]) → ok=true; DB COUNT(article_tags WHERE article_id=id) == 2\n";
+    echo "  Note: hardcoded tag IDs [1, 2] — seed contract frozen.\n";
+
     $tagService = $container->get('tag_library_service');
     $pdo = $container->get('pdo');
 
@@ -323,6 +343,8 @@ test_criterion(8, 'Article tag assignment', function() use ($container) {
 // CRITERION 9: Category SEO Update
 // ===============================================
 test_criterion(9, 'Category SEO update', function() use ($container) {
+    echo "  Expected: upsertCategorySeo(1, meta_title='Technology Hub', ...) → ok=true; DB row category_seo.meta_title='Technology Hub' for category_id=1\n";
+
     $categoryService = $container->get('category_service');
 
     // Upsert SEO for category 1
@@ -355,6 +377,10 @@ test_criterion(9, 'Category SEO update', function() use ($container) {
 // CRITERION 10: Content Health Resource
 // ===============================================
 test_criterion(10, 'Content health summary', function() use ($container) {
+    echo "  Expected: contentHealthSummary() ok=true, is_int(summary.health_score)\n";
+    echo "  SILENT-PASS RISK: This criterion passes on ANY int including 100 (empty DB) or from pre-C9 state vs post-C9 state.\n";
+    echo "  Manual spot-check required: see docs/plans/2026-04-23-001-*-plan.md Unit 7.\n";
+
     $auditService = $container->get('seo_audit_service');
 
     $result = $auditService->contentHealthSummary();
@@ -376,6 +402,9 @@ test_criterion(10, 'Content health summary', function() use ($container) {
 // CRITERION 11: Production Deployment Config
 // ===============================================
 test_criterion(11, 'Production deployment configuration', function() use ($rootDir) {
+    echo "  Expected: config/nginx.conf.example, config/supervisor.conf.example, DEPLOYMENT.md all exist\n";
+    echo "  Note: file-existence only; content quality not verified.\n";
+
     $files = [
         'config/nginx.conf.example',
         'config/supervisor.conf.example',
@@ -404,6 +433,9 @@ test_criterion(11, 'Production deployment configuration', function() use ($rootD
 // CRITERION 12: Testing Documentation
 // ===============================================
 test_criterion(12, 'Testing and documentation', function() use ($rootDir) {
+    echo "  Expected: README.md, TESTING.md, ACCEPTANCE.md all exist + README contains 'Quick Start' substring\n";
+    echo "  Note: file-existence + single substring grep only; content quality not verified.\n";
+
     $files = [
         'README.md',
         'TESTING.md',
