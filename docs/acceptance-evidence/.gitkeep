@@ -1,0 +1,3 @@
+# Placeholder to commit the directory.
+# Actual log files (*.log, *.txt) are gitignored — see .gitignore.
+# bin/acceptance-curl-smoke.sh writes sed-redacted curl transcripts here.
